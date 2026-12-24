@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multi-Instrument Scale &amp; Lasso Studio</title>
+<style>
+  :root {
+    --bg: #141210;
+    --panel: #1f1b17;
+    --panel-alt: #28221c;
+    --border: #3d342b;
+    --text: #f3ede4;
+    --muted: #b5a898;
+    --accent: #d99345;
+    --accent-bright: #f2b463;
+    --selected: #3da88e;
+    --playing: #f25c54;
+    --wood-dark: #2c1e14;
+    --wood-light: #432e1f;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+    padding: 18px;
+  }
+
+  .app {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+  }
+
+  header h1 {
+    margin: 0;
+    font-size: 1.35rem;
+    letter-spacing: 0.01em;
+    color: var(--accent-bright);
+  }
+
+  header p {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+
+  .instrument-strip {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(92px, 1fr));
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .inst-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 6px;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    transition: border-color 0.15s, background 0.15s, transform 0.12s;
+  }
+
+  .inst-card:hover {
+    border-color: var(--accent);
+    background: var(--panel-alt);
+  }
+
+  .inst-card.active {
+    border-color: var(--accent-bright);
+    background: #33281d;
+    box-shadow: 0 0 0 1px var(--accent-bright);
+  }
+
+  .inst-card svg {
+    width: 44px;
+    height: 36px;
+  }
+
+  .inst-card span {
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .control-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  label.field-label {
+    font-size: 0.82rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  select, button {
+    font-family: inherit;
+    font-size: 0.85rem;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--panel-alt);
+    color: var(--text);
+    padding: 6px 10px;
+  }
+
+  select:focus, button:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  button {
+    cursor: pointer;
+    font-weight: 600;
+    transition: background 0.15s, border-color 0.15s;
+  }
+
+  button:hover {
+    background: #352c24;
+    border-color: var(--accent);
+  }
+
+  button.primary {
+    background: var(--accent);
+    color: #16110c;
+    border-color: var(--accent-bright);
+  }
+
+  button.primary:hover {
+    background: var(--accent-bright);
+  }
+
+  button.compact {
+    font-size: 0.78rem;
+    padding: 5px 9px;
+  }
+
+  .radio-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.83rem;
+  }
+
+  .radio-group label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+
+  .option-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #2b231b;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 0.8rem;
+    color: var(--accent-bright);
+    cursor: pointer;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  .board-wrap {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    overflow-x: auto;
+  }
+
+  .board-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  .board-meta strong {
+    color: var(--text);
+  }
+
+  svg#stage {
+    width: 100%;
+    min-width: 860px;
+    height: auto;
+    display: block;
+    user-select: none;
+    touch-action: none;
+    border-radius: 8px;
+  }
+
+  .note-bubble {
+    cursor: pointer;
+    transition: transform 0.08s;
+  }
+
+  .note-bubble circle.main-dot {
+    fill: #241d17;
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+
+  .note-bubble.selected circle.main-dot {
+    fill: var(--selected);
+    stroke: #d7fff4;
+    stroke-width: 2.5;
+  }
+
+  .note-bubble.playing circle.main-dot {
+    fill: var(--playing);
+    stroke: #fff2f0;
+    stroke-width: 3;
+  }
+
+  .note-bubble text.note-name {
+    fill: #fff8ee;
+    font-size: 11px;
+    font-weight: 700;
+    text-anchor: middle;
+    pointer-events: none;
+  }
+
+  .note-bubble text.finger-num {
+    fill: #e7cbb0;
+    font-size: 9.5px;
+    font-weight: 600;
+    text-anchor: middle;
+    pointer-events: none;
+  }
+
+  .note-bubble.selected text.finger-num,
+  .note-bubble.playing text.finger-num {
+    fill: #10201b;
+  }
+
+  .note-bubble.selected text.note-name,
+  .note-bubble.playing text.note-name {
+    fill: #0d1614;
+  }
+
+  .lasso-path {
+    fill: rgba(61, 168, 142, 0.22);
+    stroke: #6ee7c8;
+    stroke-width: 2.2;
+    stroke-dasharray: 5 4;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Multi-Instrument Scale &amp; Lasso Studio</h1>
+    <p>Click any note bubble to hear it, or drag a circle around a group of notes to select and play them.</p>
+  </header>
+
+  <div class="instrument-strip" id="instrumentStrip"></div>
+
+  <div class="controls">
+    <div class="control-group">
+      <label class="field-label" for="scaleSelect">Scale</label>
+      <select id="scaleSelect">
+        <option value="cs_harmonic_minor">C# Harmonic Minor</option>
+        <option value="cs_natural_minor">C# Natural Minor</option>
+        <option value="d_harmonic_minor">D Harmonic Minor</option>
+        <option value="e_phrygian_dominant">E Phrygian Dominant</option>
+        <option value="e_dorian">E Dorian</option>
+        <option value="all_notes">all notes</option>
+        <option value="all_notes_unique">all notes without duplicate notes</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <button type="button" class="compact" id="selectAllBtn">Select All</button>
+      <button type="button" class="compact" id="clearSelBtn">Clear</button>
+    </div>
+
+    <div class="radio-group" role="radiogroup" aria-label="Playback mode">
+      <label><input type="radio" name="playMode" value="order" checked> play in order</label>
+      <label><input type="radio" name="playMode" value="chord"> play chord</label>
+    </div>
+
+    <button type="button" class="primary" id="playBtn">Play Selected</button>
+
+    <label class="option-pill hidden" id="bowedWrap">
+      <input type="checkbox" id="bowedToggle" checked> bowed sustain
+    </label>
+
+    <label class="option-pill hidden" id="luteCourseWrap">
+      <input type="checkbox" id="luteCourseToggle" checked> course doubling
+    </label>
+
+    <label class="option-pill hidden" id="jawariWrap">
+      <input type="checkbox" id="jawariToggle" checked> jawari resonance
+    </label>
+
+    <div class="control-group hidden" id="tubaTuningWrap">
+      <label class="field-label" for="tubaTuningSelect">Tuba</label>
+      <select id="tubaTuningSelect">
+        <option value="BBb">BBb</option>
+        <option value="CC">CC</option>
+        <option value="F">F</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board-meta">
+      <div id="instSummary"></div>
+      <div id="selectionCount">Selected: <strong>0</strong> notes</div>
+    </div>
+    <svg id="stage" viewBox="0 0 1060 320" aria-label="Interactive instrument note map"></svg>
+  </div>
+</div>
+
+<script>
+(() => {
+  const NOTE_NAMES_SHARP = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  const ENHARMONIC_LABELS = {
+    cs_harmonic_minor: { 1: "C#", 3: "D#", 4: "E", 6: "F#", 8: "G#", 9: "A", 0: "B#" },
+    cs_natural_minor:  { 1: "C#", 3: "D#", 4: "E", 6: "F#", 8: "G#", 9: "A", 11: "B" },
+    d_harmonic_minor:  { 2: "D", 4: "E", 5: "F", 7: "G", 9: "A", 10: "Bb", 1: "C#" },
+    e_phrygian_dominant:{ 4: "E", 5: "F", 8: "G#", 9: "A", 11: "B", 0: "C", 2: "D" },
+    e_dorian:          { 4: "E", 6: "F#", 7: "G", 9: "A", 11: "B", 1: "C#", 2: "D" }
+  };
+
+  const SCALES = {
+    cs_harmonic_minor: [1, 3, 4, 6, 8, 9, 0],
+    cs_natural_minor:  [1, 3, 4, 6, 8, 9, 11],
+    d_harmonic_minor:  [2, 4, 5, 7, 9, 10, 1],
+    e_phrygian_dominant: [4, 5, 8, 9, 11, 0, 2],
+    e_dorian:          [4, 6, 7, 9, 11, 1, 2],
+    all_notes:         [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    all_notes_unique:  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+  };
+
+  const INSTRUMENTS = [
+    {
+      id: "guitar",
+      name: "Guitar",
+      type: "fretted",
+      frets: 12,
+      strings: [
+        { label: "e", midi: 64 },
+        { label: "B", midi: 59 },
+        { label: "G", midi: 55 },
+        { label: "D", midi: 50 },
+        { label: "A", midi: 45 },
+        { label: "E", midi: 40 }
+      ],
+      desc: "Standard 6-string guitar (E2 A2 D3 G3 B3 E4), frets 0–12 · Numbers show left-hand finger (0 open, 1–4).",
+      icon: `<svg viewBox="0 0 48 36"><path d="M12 18c0-5 4-8 8-7 3 1 4-2 7-2 4 0 7 4 7 9s-3 9-7 9c-3 0-4-3-7-2-4 1-8-2-8-7z" fill="#c98541" stroke="#f5cfa0" stroke-width="1.3"/><circle cx="23" cy="18" r="3" fill="#231911"/><rect x="33" y="16.5" width="12" height="3" fill="#e2be92"/></svg>`
+    },
+    {
+      id: "violin",
+      name: "Violin",
+      type: "fretted",
+      frets: 12,
+      strings: [
+        { label: "E", midi: 76 },
+        { label: "A", midi: 69 },
+        { label: "D", midi: 62 },
+        { label: "G", midi: 55 }
+      ],
+      desc: "Violin in fifths (G3 D4 A4 E5), semitone positions 0–12 · Left-hand finger numbers (0 open, 1–4).",
+      icon: `<svg viewBox="0 0 48 36"><path d="M13 18c0-4 3-7 6-6 2 1 3-1 5-1 3 0 6 3 6 7s-3 7-6 7c-2 0-3-2-5-1-3 1-6-2-6-6z" fill="#b8642d" stroke="#f2be91" stroke-width="1.3"/><rect x="30" y="16.8" width="14" height="2.4" fill="#231911"/><line x1="8" y1="28" x2="40" y2="8" stroke="#f5dec4" stroke-width="1.3"/></svg>`
+    },
+    {
+      id: "viola",
+      name: "Viola",
+      type: "fretted",
+      frets: 12,
+      strings: [
+        { label: "A", midi: 69 },
+        { label: "D", midi: 62 },
+        { label: "G", midi: 55 },
+        { label: "C", midi: 48 }
+      ],
+      desc: "Viola in fifths (C3 G3 D4 A4), semitone positions 0–12 · Left-hand finger numbers (0 open, 1–4).",
+      icon: `<svg viewBox="0 0 48 36"><path d="M10 18c0-5 4-8 7-7 2 1 4-1 6-1 4 0 7 3.5 7 8s-3 8-7 8c-2 0-4-2-6-1-3 1-7-2-7-7z" fill="#994b24" stroke="#ebb488" stroke-width="1.3"/><rect x="30" y="16.5" width="15" height="3" fill="#231911"/><line x1="7" y1="29" x2="41" y2="7" stroke="#f5dec4" stroke-width="1.3"/></svg>`
+    },
+    {
+      id: "lute",
+      name: "European Lute",
+      type: "fretted",
+      frets: 12,
+      strings: [
+        { label: "g", midi: 67 },
+        { label: "d", midi: 62 },
+        { label: "a", midi: 57 },
+        { label: "f", midi: 53 },
+        { label: "c", midi: 48 },
+        { label: "G", midi: 43 }
+      ],
+      desc: "6-course Renaissance lute (G2 C3 F3 A3 D4 G4), frets 0–12 · Toggle course doubling for paired strings.",
+      icon: `<svg viewBox="0 0 48 36"><ellipse cx="20" cy="19" rx="11" ry="9" fill="#c98d4c" stroke="#f5d5aa" stroke-width="1.3"/><circle cx="20" cy="19" r="3.4" fill="none" stroke="#3c2614" stroke-width="1.4"/><polyline points="31,17 40,17 44,12" fill="none" stroke="#e4c29a" stroke-width="2.6"/></svg>`
+    },
+    {
+      id: "mandolin",
+      name: "Mandolin",
+      type: "fretted",
+      frets: 12,
+      strings: [
+        { label: "E", midi: 76 },
+        { label: "A", midi: 69 },
+        { label: "D", midi: 62 },
+        { label: "G", midi: 55 }
+      ],
+      desc: "Mandolin paired courses (G3 D4 A4 E5), frets 0–12 · Bright double-course plucked tone.",
+      icon: `<svg viewBox="0 0 48 36"><ellipse cx="21" cy="18" rx="9.5" ry="8" fill="#c4712d" stroke="#f5ca9b" stroke-width="1.3"/><ellipse cx="21" cy="18" rx="2.5" ry="3.2" fill="#231810"/><rect x="30" y="16.7" width="13" height="2.6" fill="#e2be92"/></svg>`
+    },
+    {
+      id: "tuba",
+      name: "Tuba",
+      type: "tuba",
+      desc: "Low brass tuba · Switch BBb, CC, or F tuning; badges show valve fingerings (0, 1, 2, 3, 4, 12, 23, 13, 123).",
+      icon: `<svg viewBox="0 0 48 36"><ellipse cx="24" cy="9" rx="10" ry="4" fill="#d9a441" stroke="#fae0a2" stroke-width="1.2"/><path d="M16 11v12c0 5 4 8 9 8s9-3 9-8V13" fill="none" stroke="#d9a441" stroke-width="4.5"/><rect x="21" y="16" width="6" height="8" rx="1" fill="#f2cf7e"/></svg>`
+    },
+    {
+      id: "kalimba",
+      name: "Kalimba",
+      type: "kalimba",
+      desc: "17-key C major kalimba tine layout (C4 to E6) · Click tines or lasso a chord across tines.",
+      icon: `<svg viewBox="0 0 48 36"><rect x="13" y="6" width="22" height="24" rx="4" fill="#b87b44" stroke="#f0cca4" stroke-width="1.3"/><circle cx="24" cy="21" r="4" fill="#26190f"/><path d="M18 6v10M21 6v12M24 6v13M27 6v12M30 6v10" stroke="#e4eef5" stroke-width="1.5"/></svg>`
+    },
+    {
+      id: "banjo",
+      name: "5-String Banjo",
+      type: "fretted",
+      frets: 12,
+      strings: [
+        { label: "d", midi: 62 },
+        { label: "B", midi: 59 },
+        { label: "G", midi: 55 },
+        { label: "D", midi: 50 },
+        { label: "g (drone)", midi: 67, startFret: 5 }
+      ],
+      desc: "5-string banjo in open G tuning (G4 drone from fret 5, D3 G3 B3 D4), frets 0–12.",
+      icon: `<svg viewBox="0 0 48 36"><circle cx="19" cy="18" r="9.5" fill="#f3ebd9" stroke="#c98d4b" stroke-width="2.6"/><circle cx="19" cy="18" r="1.8" fill="#2a1e15"/><rect x="28.5" y="16.8" width="15" height="2.4" fill="#6b4728"/></svg>`
+    },
+    {
+      id: "ukulele",
+      name: "Ukulele",
+      type: "fretted",
+      frets: 12,
+      strings: [
+        { label: "A", midi: 69 },
+        { label: "E", midi: 64 },
+        { label: "C", midi: 60 },
+        { label: "G", midi: 67 }
+      ],
+      desc: "Soprano/concert ukulele re-entrant tuning (G4 C4 E4 A4), frets 0–12 · Left-hand finger numbers (0–4).",
+      icon: `<svg viewBox="0 0 48 36"><path d="M14 18c0-4 3-6.5 5.8-5.6 1.8.6 2.8-1 4.8-1 2.8 0 5.4 2.8 5.4 6.6s-2.6 6.6-5.4 6.6c-2 0-3-1.6-4.8-1-2.8.9-5.8-1.6-5.8-5.6z" fill="#d1924e" stroke="#f5d4aa" stroke-width="1.3"/><circle cx="22.5" cy="18" r="2.5" fill="#231911"/><rect x="30" y="16.9" width="11.5" height="2.2" fill="#e2be92"/></svg>`
+    },
+    {
+      id: "rudra_veena",
+      name: "Rudra Veena",
+      type: "fretted",
+      frets: 12,
+      strings: [
+        { label: "Ma (F3)", midi: 53 },
+        { label: "Sa (C3)", midi: 48 },
+        { label: "Pa (G2)", midi: 43 },
+        { label: "Sa (C2)", midi: 36 }
+      ],
+      desc: "4 main melody strings in C# / C kharaj tuning (C2 G2 C3 F3), frets 0–12 · Toggle jawari resonance for buzzy overtone sustain.",
+      icon: `<svg viewBox="0 0 48 36"><line x1="6" y1="15" x2="42" y2="15" stroke="#e2be92" stroke-width="2.6"/><circle cx="13" cy="24" r="6.2" fill="#a85623" stroke="#f2be91" stroke-width="1.2"/><circle cx="35" cy="24" r="6.2" fill="#a85623" stroke="#f2be91" stroke-width="1.2"/><line x1="6" y1="13.5" x2="42" y2="13.5" stroke="#f5e6d3" stroke-width="0.9"/></svg>`
+    }
+  ];
+
+  // Standard 17-key C major kalimba tine order from left to right
+  const KALIMBA_MIDI = [74, 71, 67, 64, 60, 62, 65, 69, 72, 76, 79, 83, 86, 88, 84, 81, 77];
+
+  const TUBA_TUNINGS = {
+    BBb: { openMidi: 46, minMidi: 29, maxMidi: 53 }, // Bb2 partial down to F1
+    CC:  { openMidi: 48, minMidi: 31, maxMidi: 55 }, // C3 partial down to G1
+    F:   { openMidi: 53, minMidi: 36, maxMidi: 60 }  // F3 partial down to C2
+  };
+
+  let activeInstrument = "guitar";
+  let activeScale = "cs_harmonic_minor";
+  let renderedNodes = [];
+  let selectedIds = new Set();
+  let isLassoing = false;
+  let lassoPoints = [];
+  let pointerStart = null;
+  let audioCtx = null;
+  let reverbNode = null;
+
+  const stripEl = document.getElementById("instrumentStrip");
+  const scaleSelect = document.getElementById("scaleSelect");
+  const selectAllBtn = document.getElementById("selectAllBtn");
+  const clearSelBtn = document.getElementById("clearSelBtn");
+  const playBtn = document.getElementById("playBtn");
+  const bowedWrap = document.getElementById("bowedWrap");
+  const bowedToggle = document.getElementById("bowedToggle");
+  const luteCourseWrap = document.getElementById("luteCourseWrap");
+  const luteCourseToggle = document.getElementById("luteCourseToggle");
+  const jawariWrap = document.getElementById("jawariWrap");
+  const jawariToggle = document.getElementById("jawariToggle");
+  const tubaTuningWrap = document.getElementById("tubaTuningWrap");
+  const tubaTuningSelect = document.getElementById("tubaTuningSelect");
+  const instSummary = document.getElementById("instSummary");
+  const selectionCount = document.getElementById("selectionCount");
+  const stage = document.getElementById("stage");
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      reverbNode = createImpulseReverb(audioCtx, 1.35, 2.8);
+      const dryGain = audioCtx.createGain();
+      dryGain.gain.value = 0.22;
+      reverbNode.connect(dryGain);
+      dryGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function createImpulseReverb(ctx, duration, decay) {
+    const rate = ctx.sampleRate;
+    const length = Math.floor(rate * duration);
+    const impulse = ctx.createBuffer(2, length, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = impulse.getChannelData(ch);
+      for (let i = 0; i < length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+      }
+    }
+    const convolver = ctx.createConvolver();
+    convolver.buffer = impulse;
+    return convolver;
+  }
+
+  function midiToFreq(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  function formatNote(midi) {
+    const pc = ((midi % 12) + 12) % 12;
+    const map = ENHARMONIC_LABELS[activeScale];
+    return (map && map[pc]) ? map[pc] : NOTE_NAMES_SHARP[pc];
+  }
+
+  function fretToFinger(fret, startFret = 0) {
+    const rel = fret - startFret;
+    if (rel <= 0) return "0";
+    return String(((rel - 1) % 4) + 1);
+  }
+
+  function valveFingering(semitonesDown) {
+    const map = {
+      0: "0", 1: "2", 2: "1", 3: "12", 4: "23",
+      5: "4", 6: "24", 7: "14", 8: "124", 9: "234",
+      10: "134", 11: "1234"
+    };
+    const mod = ((semitonesDown % 12) + 12) % 12;
+    return map[mod] || "0";
+  }
+
+  function addPluckBurst(ctx, dest, now, duration, cutoff) {
+    const len = Math.max(1, Math.floor(ctx.sampleRate * duration));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const flt = ctx.createBiquadFilter();
+    flt.type = "bandpass";
+    flt.frequency.setValueAtTime(cutoff, now);
+    flt.Q.value = 1.4;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.14, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    src.connect(flt);
+    flt.connect(g);
+    g.connect(dest);
+    src.start(now);
+  }
+
+  function playTone(midi, whenOffset = 0, isChord = false) {
+    const ctx = ensureAudio();
+    const now = ctx.currentTime + whenOffset;
+    const freq = midiToFreq(midi);
+    const inst = activeInstrument;
+    const master = ctx.createGain();
+    const level = isChord ? 0.14 : 0.24;
+    master.gain.setValueAtTime(level, now);
+    master.connect(ctx.destination);
+    if (reverbNode) master.connect(reverbNode);
+
+    const filter = ctx.createBiquadFilter();
+    filter.connect(master);
+
+    if ((inst === "violin" || inst === "viola") && bowedToggle.checked) {
+      const dur = isChord ? 1.45 : 0.95;
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      osc1.type = "sawtooth";
+      osc2.type = "triangle";
+      osc1.frequency.setValueAtTime(freq, now);
+      osc2.frequency.setValueAtTime(freq * 1.002, now);
+
+      const vib = ctx.createOscillator();
+      const vibGain = ctx.createGain();
+      vib.frequency.setValueAtTime(5.4, now);
+      vibGain.gain.setValueAtTime(freq * 0.004, now);
+      vib.connect(vibGain);
+      vibGain.connect(osc1.frequency);
+
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(inst === "viola" ? 1550 : 2250, now);
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(0.85, now + 0.14);
+      env.gain.setValueAtTime(0.75, now + dur - 0.22);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      osc1.connect(filter);
+      osc2.connect(filter);
+      filter.disconnect();
+      filter.connect(env);
+      env.connect(master);
+
+      osc1.start(now);
+      osc2.start(now);
+      vib.start(now);
+      osc1.stop(now + dur + 0.02);
+      osc2.stop(now + dur + 0.02);
+      vib.stop(now + dur + 0.02);
+      return;
+    }
+
+    if (inst === "tuba") {
+      const dur = isChord ? 1.15 : 0.72;
+      const osc = ctx.createOscillator();
+      const sub = ctx.createOscillator();
+      osc.type = "sawtooth";
+      sub.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now);
+      sub.frequency.setValueAtTime(freq * 0.5, now);
+
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(220, now);
+      filter.frequency.exponentialRampToValueAtTime(760, now + 0.11);
+      filter.frequency.exponentialRampToValueAtTime(340, now + dur);
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(0.95, now + 0.07);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      osc.connect(filter);
+      sub.connect(filter);
+      filter.disconnect();
+      filter.connect(env);
+      env.connect(master);
+
+      osc.start(now);
+      sub.start(now);
+      osc.stop(now + dur + 0.03);
+      sub.stop(now + dur + 0.03);
+      return;
+    }
+
+    if (inst === "kalimba") {
+      const dur = 1.65;
+      const body = ctx.createOscillator();
+      const overtone = ctx.createOscillator();
+      body.type = "sine";
+      overtone.type = "triangle";
+      body.frequency.setValueAtTime(freq, now);
+      overtone.frequency.setValueAtTime(freq * 2.98, now);
+
+      const bodyEnv = ctx.createGain();
+      bodyEnv.gain.setValueAtTime(0.0001, now);
+      bodyEnv.gain.linearRampToValueAtTime(0.95, now + 0.005);
+      bodyEnv.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      const otEnv = ctx.createGain();
+      otEnv.gain.setValueAtTime(0.28, now);
+      otEnv.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+
+      body.connect(bodyEnv);
+      overtone.connect(otEnv);
+      bodyEnv.connect(master);
+      otEnv.connect(master);
+      addPluckBurst(ctx, master, now, 0.018, 2800);
+
+      body.start(now);
+      overtone.start(now);
+      body.stop(now + dur + 0.02);
+      overtone.stop(now + 0.25);
+      return;
+    }
+
+    if (inst === "rudra_veena") {
+      const dur = isChord ? 2.4 : 2.05;
+      const jawariOn = jawariToggle.checked;
+      const oscMain = ctx.createOscillator();
+      const oscSymp = ctx.createOscillator();
+      oscMain.type = "sawtooth";
+      oscSymp.type = "sawtooth";
+      oscMain.frequency.setValueAtTime(freq, now);
+      oscSymp.frequency.setValueAtTime(freq * 2.001, now);
+
+      // Resonant gourd + curved bridge jawari sweep
+      const gourd = ctx.createBiquadFilter();
+      gourd.type = "peaking";
+      gourd.frequency.setValueAtTime(Math.max(120, freq * 1.5), now);
+      gourd.Q.value = 2.6;
+      gourd.gain.value = 7;
+
+      filter.type = "lowpass";
+      filter.Q.value = jawariOn ? 5.2 : 1.5;
+      filter.frequency.setValueAtTime(jawariOn ? 1850 : 950, now);
+      filter.frequency.exponentialRampToValueAtTime(jawariOn ? 620 : 280, now + dur);
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(0.88, now + 0.018);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      const sympGain = ctx.createGain();
+      sympGain.gain.setValueAtTime(jawariOn ? 0.34 : 0.08, now);
+
+      oscMain.connect(filter);
+      oscSymp.connect(sympGain);
+      sympGain.connect(filter);
+      filter.disconnect();
+      filter.connect(gourd);
+      gourd.connect(env);
+      env.connect(master);
+      addPluckBurst(ctx, master, now, 0.022, 1650);
+
+      oscMain.start(now);
+      oscSymp.start(now);
+      oscMain.stop(now + dur + 0.04);
+      oscSymp.stop(now + dur + 0.04);
+      return;
+    }
+
+    // Plucked string family (guitar, lute, mandolin, banjo, ukulele, pizzicato violin/viola)
+    const dur = inst === "banjo" ? 0.58 : inst === "mandolin" ? 0.72 : 1.15;
+    const voices = [1];
+    if (inst === "mandolin") voices.push(1.003);
+    if (inst === "lute" && luteCourseToggle.checked) {
+      voices.push(1.0025);
+      if (midi < 55) voices.push(2.0);
+    }
+
+    filter.type = inst === "banjo" ? "bandpass" : "lowpass";
+    if (inst === "banjo") {
+      filter.frequency.setValueAtTime(1250, now);
+      filter.Q.value = 0.85;
+    } else {
+      const startCut = inst === "mandolin" ? 3900 : inst === "lute" ? 2600 : 2900;
+      filter.frequency.setValueAtTime(startCut, now);
+      filter.frequency.exponentialRampToValueAtTime(520, now + dur);
+    }
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, now);
+    env.gain.linearRampToValueAtTime(0.85 / Math.sqrt(voices.length), now + 0.008);
+    env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    filter.disconnect();
+    filter.connect(env);
+    env.connect(master);
+
+    voices.forEach(mult => {
+      const osc = ctx.createOscillator();
+      osc.type = inst === "ukulele" ? "triangle" : "sawtooth";
+      osc.frequency.setValueAtTime(freq * mult, now);
+      osc.connect(filter);
+      osc.start(now);
+      osc.stop(now + dur + 0.03);
+    });
+    addPluckBurst(ctx, master, now, 0.024, inst === "banjo" ? 2400 : 1850);
+  }
+
+  function renderInstrumentStrip() {
+    stripEl.innerHTML = "";
+    INSTRUMENTS.forEach(inst => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "inst-card" + (inst.id === activeInstrument ? " active" : "");
+      btn.innerHTML = `${inst.icon}<span>${inst.name}</span>`;
+      btn.addEventListener("click", () => {
+        activeInstrument = inst.id;
+        selectedIds.clear();
+        updateOptionControls();
+        renderInstrumentStrip();
+        renderStage();
+      });
+      stripEl.appendChild(btn);
+    });
+  }
+
+  function updateOptionControls() {
+    bowedWrap.classList.toggle("hidden", !(activeInstrument === "violin" || activeInstrument === "viola"));
+    luteCourseWrap.classList.toggle("hidden", activeInstrument !== "lute");
+    jawariWrap.classList.toggle("hidden", activeInstrument !== "rudra_veena");
+    tubaTuningWrap.classList.toggle("hidden", activeInstrument !== "tuba");
+  }
+
+  function updateSelectionReadout() {
+    selectionCount.innerHTML = `Selected: <strong>${selectedIds.size}</strong> note${selectedIds.size === 1 ? "" : "s"}`;
+  }
+
+  function createSvgEl(tag, attrs = {}) {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+    return el;
+  }
+
+  function renderStage() {
+    stage.innerHTML = "";
+    renderedNodes = [];
+    const inst = INSTRUMENTS.find(i => i.id === activeInstrument);
+    instSummary.innerHTML = `<strong>${inst.name}:</strong> ${inst.desc}`;
+    const allowedPCs = new Set(SCALES[activeScale]);
+    const seenPCs = new Set();
+
+    if (inst.type === "fretted") {
+      const leftPad = 76;
+      const rightPad = 26;
+      const topPad = 42;
+      const bottomPad = 36;
+      const frets = inst.frets;
+      const numStrings = inst.strings.length;
+      const W = 1060;
+      const H = Math.max(250, numStrings * 40 + topPad + bottomPad);
+      stage.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+      const boardW = W - leftPad - rightPad;
+      const boardH = H - topPad - bottomPad;
+      const stepX = boardW / (frets + 1);
+      const stepY = numStrings > 1 ? boardH / (numStrings - 1) : 0;
+
+      // Neck background
+      stage.appendChild(createSvgEl("rect", {
+        x: leftPad,
+        y: topPad - 18,
+        width: boardW,
+        height: boardH + 36,
+        rx: 8,
+        fill: "#2c1e14",
+        stroke: "#573d29",
+        "stroke-width": 1.5
+      }));
+
+      // Fret markers
+      const markerFrets = [3, 5, 7, 9, 12];
+      for (let f = 0; f <= frets; f++) {
+        const fx = leftPad + (f + 0.5) * stepX;
+        const lineX = leftPad + (f + 1) * stepX;
+        if (f < frets) {
+          stage.appendChild(createSvgEl("line", {
+            x1: lineX, y1: topPad - 18,
+            x2: lineX, y2: topPad + boardH + 18,
+            stroke: f === 0 ? "#efe1ce" : "#785a40",
+            "stroke-width": f === 0 ? 4.5 : 1.6
+          }));
+        }
+        const label = createSvgEl("text", {
+          x: fx, y: topPad - 24,
+          fill: "#b5a898",
+          "font-size": 11,
+          "text-anchor": "middle"
+        });
+        label.textContent = f === 0 ? "Open" : String(f);
+        stage.appendChild(label);
+
+        if (markerFrets.includes(f)) {
+          stage.appendChild(createSvgEl("circle", {
+            cx: fx, cy: topPad + boardH / 2,
+            r: f === 12 ? 6 : 4.5,
+            fill: "rgba(240, 219, 190, 0.16)"
+          }));
+        }
+      }
+
+      // Strings and note bubbles
+      inst.strings.forEach((s, si) => {
+        const sy = topPad + si * stepY;
+        const startFret = s.startFret || 0;
+        const startX = leftPad + (startFret + 0.5) * stepX;
+
+        const strLabel = createSvgEl("text", {
+          x: leftPad - 12,
+          y: sy + 4,
+          fill: "#e5c5a1",
+          "font-size": 12,
+          "font-weight": 700,
+          "text-anchor": "end"
+        });
+        strLabel.textContent = s.label;
+        stage.appendChild(strLabel);
+
+        stage.appendChild(createSvgEl("line", {
+          x1: startX, y1: sy,
+          x2: W - rightPad, y2: sy,
+          stroke: "#b8a692",
+          "stroke-width": 1.1 + si * 0.25
+        }));
+
+        for (let f = startFret; f <= frets; f++) {
+          const midi = s.midi + (f - startFret);
+          const pc = ((midi % 12) + 12) % 12;
+          if (!allowedPCs.has(pc)) continue;
+          if (activeScale === "all_notes_unique" && seenPCs.has(pc)) continue;
+          seenPCs.add(pc);
+
+          const cx = leftPad + (f + 0.5) * stepX;
+          const id = `${inst.id}-${si}-${f}`;
+          renderedNodes.push({
+            id,
+            x: cx,
+            y: sy,
+            midi,
+            label: formatNote(midi),
+            badge: fretToFinger(f, startFret)
+          });
+        }
+      });
+    } else if (inst.type === "kalimba") {
+      const W = 1060;
+      const H = 310;
+      stage.setAttribute("viewBox", `0 0 ${W} ${H}`);
+
+      stage.appendChild(createSvgEl("rect", {
+        x: 60, y: 24, width: 940, height: 262, rx: 18,
+        fill: "#3b2617", stroke: "#754c2e", "stroke-width": 2
+      }));
+      stage.appendChild(createSvgEl("circle", {
+        cx: 530, cy: 224, r: 44,
+        fill: "#1a110b", stroke: "#69452a", "stroke-width": 2
+      }));
+
+      const n = KALIMBA_MIDI.length;
+      const gap = 880 / (n - 1);
+      KALIMBA_MIDI.forEach((midi, idx) => {
+        const cx = 90 + idx * gap;
+        const dist = Math.abs(idx - 8);
+        const tineLen = 212 - dist * 10;
+        stage.appendChild(createSvgEl("rect", {
+          x: cx - 12, y: 40, width: 24, height: tineLen, rx: 5,
+          fill: "#c5cfd8", stroke: "#eef4f8", "stroke-width": 1
+        }));
+
+        const pc = ((midi % 12) + 12) % 12;
+        if (!allowedPCs.has(pc)) return;
+        if (activeScale === "all_notes_unique" && seenPCs.has(pc)) return;
+        seenPCs.add(pc);
+
+        renderedNodes.push({
+          id: `kalimba-${idx}`,
+          x: cx,
+          y: 40 + tineLen - 24,
+          midi,
+          label: formatNote(midi),
+          badge: String(idx + 1)
+        });
+      });
+    } else if (inst.type === "tuba") {
+      const W = 1060;
+      const H = 260;
+      stage.setAttribute("viewBox", `0 0 ${W} ${H}`);
+      const cfg = TUBA_TUNINGS[tubaTuningSelect.value];
+
+      stage.appendChild(createSvgEl("rect", {
+        x: 34, y: 34, width: 992, height: 192, rx: 16,
+        fill: "#2c2216", stroke: "#8a6830", "stroke-width": 2
+      }));
+
+      const candidates = [];
+      for (let m = cfg.minMidi; m <= cfg.maxMidi; m++) {
+        const pc = ((m % 12) + 12) % 12;
+        if (!allowedPCs.has(pc)) continue;
+        if (activeScale === "all_notes_unique" && seenPCs.has(pc)) continue;
+        seenPCs.add(pc);
+        candidates.push(m);
+      }
+
+      const cols = Math.max(1, candidates.length);
+      const span = 920;
+      candidates.forEach((midi, i) => {
+        const cx = cols === 1 ? 530 : 70 + (i / (cols - 1)) * span;
+        const rowY = i % 2 === 0 ? 102 : 162;
+        renderedNodes.push({
+          id: `tuba-${tubaTuningSelect.value}-${midi}`,
+          x: cx,
+          y: rowY,
+          midi,
+          label: formatNote(midi),
+          badge: valveFingering(cfg.openMidi - midi)
+        });
+      });
+    }
+
+    // Draw note bubbles
+    renderedNodes.forEach(node => {
+      const g = createSvgEl("g", {
+        class: "note-bubble" + (selectedIds.has(node.id) ? " selected" : ""),
+        "data-id": node.id,
+        transform: `translate(${node.x}, ${node.y})`
+      });
+      g.appendChild(createSvgEl("circle", {
+        class: "main-dot",
+        r: 15.5
+      }));
+      const tNote = createSvgEl("text", { class: "note-name", y: -1 });
+      tNote.textContent = node.label;
+      const tBadge = createSvgEl("text", { class: "finger-num", y: 10.5 });
+      tBadge.textContent = node.badge;
+      g.appendChild(tNote);
+      g.appendChild(tBadge);
+      stage.appendChild(g);
+    });
+
+    const lassoEl = createSvgEl("path", { id: "lassoPath", class: "lasso-path", d: "" });
+    stage.appendChild(lassoEl);
+    updateSelectionReadout();
+  }
+
+  function svgPoint(evt) {
+    const pt = stage.createSVGPoint();
+    pt.x = evt.clientX;
+    pt.y = evt.clientY;
+    return pt.matrixTransform(stage.getScreenCTM().inverse());
+  }
+
+  function pointInPolygon(px, py, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i].x, yi = poly[i].y;
+      const xj = poly[j].x, yj = poly[j].y;
+      const intersect = ((yi > py) !== (yj > py)) &&
+        (px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-9) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  function flashNode(id, ms = 360) {
+    const el = stage.querySelector(`.note-bubble[data-id="${id}"]`);
+    if (!el) return;
+    el.classList.add("playing");
+    setTimeout(() => el.classList.remove("playing"), ms);
+  }
+
+  function syncSelectionClasses() {
+    stage.querySelectorAll(".note-bubble").forEach(el => {
+      el.classList.toggle("selected", selectedIds.has(el.getAttribute("data-id")));
+    });
+    updateSelectionReadout();
+  }
+
+  stage.addEventListener("pointerdown", evt => {
+    const p = svgPoint(evt);
+    pointerStart = { x: p.x, y: p.y, target: evt.target.closest(".note-bubble") };
+    lassoPoints = [p];
+    isLassoing = false;
+    stage.setPointerCapture(evt.pointerId);
+  });
+
+  stage.addEventListener("pointermove", evt => {
+    if (!pointerStart) return;
+    const p = svgPoint(evt);
+    const dist = Math.hypot(p.x - pointerStart.x, p.y - pointerStart.y);
+    if (!isLassoing && dist > 9) {
+      isLassoing = true;
+    }
+    if (isLassoing) {
+      lassoPoints.push(p);
+      const lassoEl = document.getElementById("lassoPath");
+      if (lassoEl) {
+        const d = lassoPoints.map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`).join(" ") + " Z";
+        lassoEl.setAttribute("d", d);
+      }
+    }
+  });
+
+  stage.addEventListener("pointerup", evt => {
+    if (!pointerStart) return;
+    const lassoEl = document.getElementById("lassoPath");
+    if (lassoEl) lassoEl.setAttribute("d", "");
+
+    if (isLassoing && lassoPoints.length > 2) {
+      selectedIds.clear();
+      renderedNodes.forEach(node => {
+        if (pointInPolygon(node.x, node.y, lassoPoints)) {
+          selectedIds.add(node.id);
+        }
+      });
+      syncSelectionClasses();
+    } else if (pointerStart.target) {
+      const id = pointerStart.target.getAttribute("data-id");
+      const node = renderedNodes.find(n => n.id === id);
+      if (node) {
+        playTone(node.midi, 0, false);
+        flashNode(node.id, 380);
+      }
+    }
+
+    pointerStart = null;
+    isLassoing = false;
+    lassoPoints = [];
+    if (stage.hasPointerCapture(evt.pointerId)) {
+      stage.releasePointerCapture(evt.pointerId);
+    }
+  });
+
+  scaleSelect.addEventListener("change", () => {
+    activeScale = scaleSelect.value;
+    selectedIds.clear();
+    renderStage();
+  });
+
+  tubaTuningSelect.addEventListener("change", () => {
+    selectedIds.clear();
+    renderStage();
+  });
+
+  selectAllBtn.addEventListener("click", () => {
+    selectedIds = new Set(renderedNodes.map(n => n.id));
+    syncSelectionClasses();
+  });
+
+  clearSelBtn.addEventListener("click", () => {
+    selectedIds.clear();
+    syncSelectionClasses();
+  });
+
+  playBtn.addEventListener("click", () => {
+    const activeNodes = renderedNodes.filter(n => selectedIds.has(n.id));
+    if (!activeNodes.length) return;
+    const mode = document.querySelector('input[name="playMode"]:checked').value;
+    if (mode === "chord") {
+      activeNodes.forEach(node => {
+        playTone(node.midi, 0, true);
+        flashNode(node.id, 720);
+      });
+    } else {
+      const stepSec = 0.28;
+      activeNodes.forEach((node, idx) => {
+        playTone(node.midi, idx * stepSec, false);
+        setTimeout(() => flashNode(node.id, 260), idx * stepSec * 1000);
+      });
+    }
+  });
+
+  updateOptionControls();
+  renderInstrumentStrip();
+  renderStage();
+})();
+</script>
+</body>
+</html>
